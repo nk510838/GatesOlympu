@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Winbolt | Gates of Olympus</title>
+  <link rel="preload" as="image" href="background.jpg" fetchpriority="high" />
+  <link rel="preload" as="image" href="disk.svg" fetchpriority="high" />
+  <link rel="preload" as="image" href="winbolt.png" />
+  <link rel="preload" as="image" href="pin.webp" />
+  <link rel="preload" as="image" href="character_desk.webp" media="(min-width: 901px)" />
+  <link rel="preload" as="image" href="character_mobile.png" media="(max-width: 900px)" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: #0a0a14;
+      color: #fff;
+      overflow-x: hidden;
+    }
+    body {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .bg {
+      position: fixed;
+      inset: 0;
+      background: url('background.jpg') center center / cover no-repeat;
+      z-index: 0;
+    }
+    .bg-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(8,8,20,0.15) 0%, rgba(8,8,20,0.35) 55%, rgba(5,5,15,0.7) 100%);
+      z-index: 1;
+      pointer-events: none;
+    }
+    .clouds {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      height: 20vh;
+      background: url('clouds.png') center bottom / cover no-repeat;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0.95;
+    }
+
+    .header {
+      position: relative;
+      z-index: 30;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: max(12px, env(safe-area-inset-top)) 18px 4px;
+      flex-shrink: 0;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      text-decoration: none;
+    }
+    .logo img {
+      height: 40px;
+      width: auto;
+      display: block;
+      filter: drop-shadow(0 2px 10px rgba(0,0,0,0.55));
+    }
+    .tries {
+      text-align: right;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      color: #e8e8f0;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.65);
+    }
+    .tries-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      background: linear-gradient(180deg, #4da3ff, #1a6fd4);
+      border-radius: 50%;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      margin-top: 2px;
+      box-shadow: 0 2px 12px rgba(30,120,220,0.55);
+    }
+
+    .headline {
+      position: relative;
+      z-index: 30;
+      text-align: center;
+      padding: 0 12px 2px;
+      flex-shrink: 0;
+    }
+    .headline h1 {
+      font-size: clamp(20px, 3.2vw, 32px);
+      font-weight: 800;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, #f5d76e, #fff8e0, #f5d76e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 2px 8px rgba(0,0,0,0.4));
+      line-height: 1.15;
+    }
+
+    .main {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 0 12px 6px;
+      min-height: 0;
+    }
+
+    .stage {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      width: 100%;
+      max-width: 1300px;
+      position: relative;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .character-desk {
+      display: block;
+      position: absolute;
+      left: 1.5%;
+      bottom: 0;
+      height: min(78vh, 620px);
+      width: auto;
+      max-width: min(34vw, 390px);
+      object-fit: contain;
+      object-position: bottom left;
+      filter: drop-shadow(0 12px 28px rgba(0,0,0,0.55));
+      z-index: 4;
+      user-select: none;
+      pointer-events: none;
+    }
+    .character-mobile {
+      display: none;
+    }
+
+    .wheel-wrap {
+      position: relative;
+      width: min(42vw, 440px);
+      aspect-ratio: 1;
+      flex-shrink: 0;
+      z-index: 5;
+      margin: 0 0 10px;
+    }
+    .wheel-glow {
+      position: absolute;
+      inset: -28px;
+      background: radial-gradient(circle, rgba(255,200,60,0.38) 0%, transparent 70%);
+      border-radius: 50%;
+      animation: glowPulse 2.6s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes glowPulse {
+      0%, 100% { opacity: 0.65; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.05); }
+    }
+    .wheel-outer {
+      position: absolute;
+      inset: 7.2% 6.1% 6.4%;
+      border-radius: 50%;
+      overflow: hidden;
+      z-index: 5;
+      background: transparent;
+    }
+    .wheel {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 50%;
+      position: relative;
+      transform: rotate(0deg);
+      transition: transform 5.2s cubic-bezier(0.12, 0.78, 0.18, 1);
+      will-change: transform;
+    }
+    .wheel-frame {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      z-index: 8;
+      pointer-events: none;
+    }
+    .wheel-lights {
+      position: absolute;
+      inset: -5%;
+      width: 110%;
+      height: 110%;
+      object-fit: contain;
+      z-index: 7;
+      pointer-events: none;
+      animation: glowPulse 2.6s ease-in-out infinite;
+    }
+    .wheel-center-logo {
+      position: absolute;
+      z-index: 10;
+      width: 22%;
+      height: 22%;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      object-fit: contain;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 5px rgba(0,0,0,.35));
+    }
+    .spin-btn {
+      margin-top: 2px;
+      background: linear-gradient(180deg, #4da3ff, #1a6fd4);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 56px;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      cursor: pointer;
+      box-shadow: 0 5px 22px rgba(30,120,220,0.55), inset 0 1px 0 rgba(255,255,255,0.25);
+      transition: transform 0.15s, filter 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 15;
+      flex-shrink: 0;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .spin-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+    .spin-btn:active:not(:disabled) { transform: translateY(1px); }
+    .spin-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .spin-icon { font-size: 19px; }
+
+    .result-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+    .result-modal.show { display: flex; }
+    .result-box {
+      background: linear-gradient(160deg, #1e1e32, #121220);
+      border: 2px solid #c9a227;
+      border-radius: 18px;
+      padding: 28px 22px;
+      text-align: center;
+      max-width: 340px;
+      width: 100%;
+      box-shadow: 0 0 40px rgba(201,162,39,0.3);
+    }
+    .result-box h2 { font-size: 22px; margin-bottom: 10px; color: #f0d060; }
+    .result-box p { font-size: 15px; color: #ddd; margin-bottom: 20px; line-height: 1.4; }
+    .claim-btn {
+      display: inline-block;
+      background: linear-gradient(180deg, #4da3ff, #1a6fd4);
+      color: #fff;
+      text-decoration: none;
+      padding: 13px 36px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      box-shadow: 0 4px 16px rgba(30,120,220,0.5);
+    }
+
+    .footer {
+      position: relative;
+      z-index: 20;
+      padding: 6px 12px max(12px, env(safe-area-inset-bottom));
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .payments {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px 12px;
+      margin-bottom: 6px;
+    }
+    .payments img {
+      height: 20px;
+      width: auto;
+      max-width: 46px;
+      object-fit: contain;
+      opacity: 0.92;
+    }
+    .footer-note {
+      font-size: 11px;
+      color: #000000 !important;
+    }
+
+
+    @media (min-width: 901px) {
+      .character-desk { display: block; }
+      .character-mobile { display: none !important; }
+    }
+
+    /* MOBILE */
+    @media (max-width: 900px) {
+      .character-desk { display: none !important; }
+      .header { padding: max(10px, env(safe-area-inset-top)) 12px 4px; }
+      .logo img { height: 32px; }
+      .tries { font-size: 10px; }
+      .tries-count { width: 26px; height: 26px; font-size: 13px; }
+      .headline h1 { font-size: clamp(17px, 4.8vw, 22px); }
+
+      .stage {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: center;
+      }
+
+      .character-desk { display: none !important; }
+
+      .character-mobile {
+        display: block;
+        height: min(46vh, 340px);
+        width: auto;
+        max-width: 46vw;
+        object-fit: contain;
+        object-position: bottom right;
+        filter: drop-shadow(0 8px 20px rgba(0,0,0,0.5));
+        z-index: 15;
+        flex-shrink: 0;
+        margin-left: 0;
+        order: 2;
+        pointer-events: none;
+      }
+
+      .wheel-wrap {
+        width: min(64vw, 290px);
+        margin: 0 0 8px;
+        order: 1;
+      }
+      .wheel-lights { inset: -5%; width: 110%; height: 110%; }
+      .wheel-center-logo { width: 22%; height: 22%; }
+
+      .segment-label {
+        font-size: 9.5px;
+        width: 70px;
+      }
+      .center-hub { width: 40px; height: 40px; border-width: 3px; }
+      .pointer { width: 22px; height: 28px; top: -9px; }
+      .wheel-outer { border-width: 7px; }
+
+      .spin-btn { padding: 12px 44px; font-size: 15px; }
+      .payments img { height: 16px; }
+      .footer-note { font-size: 10px; }
+    }
+
+    @media (max-width: 400px) {
+      .character-mobile {
+        height: min(40vh, 280px);
+        max-width: 44vw;
+        right: -18%;
+        bottom: 18%;
+      }
+      .wheel-wrap { width: min(68vw, 250px); }
+      .segment-label {
+        font-size: 8.5px;
+        width: 62px;
+      }
+      .spin-btn { padding: 11px 36px; font-size: 14px; }
+    }
+
+    @media (max-height: 700px) and (orientation: landscape) {
+      .character-desk, .character-mobile { display: none !important; }
+      .wheel-wrap { width: min(50vh, 260px); }
+      .headline h1 { font-size: 15px; }
+    }
+  
+
+    /* Center the wheel and SPIN control consistently on desktop and mobile. */
+    .stage {
+      position: relative;
+      justify-content: center !important;
+      align-items: center !important;
+      width: 100%;
+    }
+    .wheel-wrap {
+      position: absolute !important;
+      left: 50% !important;
+      top: 50% !important;
+      bottom: auto !important;
+      margin: 0 !important;
+      transform: translate(-50%, -50%);
+    }
+    .spin-btn {
+      align-self: center !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+    }
+    @media (max-width: 900px) {
+      .stage {
+        justify-content: center !important;
+        align-items: center !important;
+      }
+      .wheel-wrap {
+        left: 50% !important;
+        top: 50% !important;
+        margin: 0 !important;
+        transform: translate(-50%, -50%);
+        order: initial !important;
+      }
+      .character-mobile {
+        position: absolute !important;
+        right: -14%;
+        bottom: 22%;
+        margin: 0 !important;
+        order: initial !important;
+        z-index: 15 !important;
+        height: min(46vh, 340px);
+        max-width: 46vw;
+        object-position: bottom right;
+        pointer-events: none;
+      }
+      .spin-btn {
+        margin-left: auto !important;
+        margin-right: auto !important;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+  <div class="bg-overlay" aria-hidden="true"></div>
+  <div class="clouds" aria-hidden="true"></div>
+
+  <header class="header">
+    <a href="https://gowinbolt.com/bpch8lirj" class="logo" id="logoLink">
+      <img src="winbolt.png" alt="Winbolt" fetchpriority="high" decoding="async" />
+    </a>
+    <div class="tries">
+      REMAINING TRIES
+      <div class="tries-count" id="triesCount">2</div>
+    </div>
+  </header>
+
+  <div class="headline">
+    <h1>Gates of Olympus</h1>
+  </div>
+
+  <main class="main">
+    <div class="stage">
+      <img class="character-desk" src="character_desk.webp" alt="Zeus" width="360" height="660" fetchpriority="high" decoding="async" />
+
+      <div class="wheel-wrap">
+        <div class="wheel-glow"></div>
+        <div class="wheel-outer">
+          <img class="wheel" id="wheel" src="disk.svg" alt="Prize wheel" fetchpriority="high" decoding="async" />
+        </div>
+        <img class="wheel-lights" src="light1.svg" alt="" aria-hidden="true" decoding="async" />
+        <img class="wheel-frame" src="frame.svg" alt="" aria-hidden="true" decoding="async" />
+        <img class="wheel-center-logo" src="pin.webp" alt="Gates of Olympus" decoding="async" />
+      </div>
+
+      <img class="character-mobile" src="character_mobile.png" alt="" fetchpriority="high" decoding="async" width="200" height="300" />
+    </div>
+
+    <button class="spin-btn" id="spinBtn" type="button">
+      <span class="spin-icon">↻</span> SPIN
+    </button>
+  </main>
+
+  <footer class="footer">
+    <div class="payments">
+      <img src="visa.png" alt="Visa" loading="lazy" decoding="async" />
+      <img src="mastercard.png" alt="Mastercard" loading="lazy" decoding="async" />
+      <img src="discover.png" alt="Discover" loading="lazy" decoding="async" />
+      <img src="btc.png" alt="Bitcoin" loading="lazy" decoding="async" />
+      <img src="eth.png" alt="Ethereum" loading="lazy" decoding="async" />
+      <img src="usdt.png" alt="USDT" loading="lazy" decoding="async" />
+      <img src="usdc.png" alt="USDC" loading="lazy" decoding="async" />
+      <img src="bnb.png" alt="BNB" loading="lazy" decoding="async" />
+      <img src="tron.png" alt="TRON" loading="lazy" decoding="async" />
+    </div>
+    <p class="footer-note">18+ | Play responsibly | Terms apply</p>
+  </footer>
+
+  <div class="result-modal" id="resultModal">
+    <div class="result-box">
+      <h2 id="resultTitle">125% BONUS</h2>
+      <p id="resultText">125% BONUS</p>
+      <a class="claim-btn" id="claimBtn" href="https://gowinbolt.com/bpch8lirj">CLAIM NOW</a>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var AFFILIATE = 'https://gowinbolt.com/bpch8lirj';
+
+      var prizes = [
+        { name: '125% bonus on first deposit', white: false },
+        { name: '250 Free Spins', white: true },
+        { name: 'Try again', white: false },
+        { name: '70 Free Spins', white: true },
+        { name: '70% bonus on first deposit', white: true },
+        { name: 'Try again', white: true },
+        { name: 'No win', white: false },
+        { name: 'Try again', white: false }
+      ];
+
+      var labels = [
+        '125% bonus<br>on first<br>deposit',
+        '250 Free<br>Spins',
+        'Try again',
+        '70 Free<br>Spins',
+        '70% bonus<br>on first<br>deposit',
+        'Try again',
+        'No win',
+        'Try again'
+      ];
+
+      var tries = 2;
+      var spinning = false;
+      var wheel = document.getElementById('wheel');
+      var spinBtn = document.getElementById('spinBtn');
+      var triesCount = document.getElementById('triesCount');
+      var resultModal = document.getElementById('resultModal');
+      var resultTitle = document.getElementById('resultTitle');
+      var resultText = document.getElementById('resultText');
+      var claimBtn = document.getElementById('claimBtn');
+      var logoLink = document.getElementById('logoLink');
+
+      logoLink.addEventListener('click', function (e) {
+        e.preventDefault();
+        window.location.href = AFFILIATE;
+      });
+      claimBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        window.location.href = AFFILIATE;
+      });
+
+      // Segment 0 starts at top (-22.5° offset so pointer points to center of segment)
+      wheel.style.background = 'conic-gradient(from -22.5deg, #1e1e32 0deg 45deg, #c9a227 45deg 90deg, #1e1e32 90deg 135deg, #c9a227 135deg 180deg, #1e1e32 180deg 225deg, #c9a227 225deg 270deg, #1e1e32 270deg 315deg, #c9a227 315deg 360deg)';
+
+      function placeLabels() {
+        wheel.querySelectorAll('.segment-label').forEach(function (el) { el.remove(); });
+
+        var size = wheel.offsetWidth || 400;
+        var cx = size / 2;
+        var cy = size / 2;
+        // Place text at ~62% of radius so it sits in the middle of each segment band
+        var radius = size * 0.31;
+
+        labels.forEach(function (label, i) {
+          // Center angle of each segment (segment 0 center at 0° = top)
+          var angleDeg = i * 45;
+          var angleRad = (angleDeg - 90) * Math.PI / 180; // -90 so 0° is top
+
+          var x = cx + radius * Math.cos(angleRad);
+          var y = cy + radius * Math.sin(angleRad);
+
+          var el = document.createElement('div');
+          el.className = 'segment-label';
+
+          var isGold = (i % 2 === 1);
+          var textColor, textShadow;
+
+          if (prizes[i].white) {
+            textColor = '#ffffff';
+            textShadow = '0 1px 4px rgba(0,0,0,0.95), 0 0 8px rgba(0,0,0,0.6)';
+          } else if (isGold) {
+            textColor = '#1a1000';
+            textShadow = '0 1px 1px rgba(255,255,255,0.35)';
+          } else {
+            textColor = '#ffffff';
+            textShadow = '0 1px 4px rgba(0,0,0,0.95)';
+          }
+
+          el.style.left = x + 'px';
+          el.style.top = y + 'px';
+          el.style.color = textColor;
+          el.style.textShadow = textShadow;
+          el.innerHTML = '<span>' + label + '</span>';
+          wheel.appendChild(el);
+        });
+      }
+
+      // The script is at the end of the document, so layout can be measured now.
+      // Avoid waiting for the window load event or running duplicate timers.
+      placeLabels();
+
+      var resizeFrame = 0;
+      window.addEventListener('resize', function () {
+        if (resizeFrame) cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(function () {
+          resizeFrame = 0;
+          placeLabels();
+        });
+      }, { passive: true });
+
+      var rotation = 0;
+      spinBtn.addEventListener('click', function () {
+        if (spinning) return;
+        spinning = true;
+        spinBtn.disabled = true;
+        if (tries > 0) {
+          tries--;
+          triesCount.textContent = tries;
+        }
+
+        // Promotional animation: the artwork's top segment is the 125% BONUS offer.
+        // Full turns keep that segment aligned with the fixed pointer at the top.
+        var turns = 5 + Math.floor(Math.random() * 2);
+        rotation += turns * 360;
+        wheel.style.transition = 'none';
+        wheel.style.transform = 'rotate(' + (rotation - turns * 360) + 'deg)';
+        void wheel.offsetWidth;
+        requestAnimationFrame(function () {
+          wheel.style.transition = 'transform 5.2s cubic-bezier(0.12, 0.78, 0.18, 1)';
+          wheel.style.transform = 'rotate(' + rotation + 'deg)';
+        });
+
+        window.setTimeout(function () {
+          spinning = false;
+          resultTitle.textContent = '125% BONUS';
+          resultText.textContent = '125% BONUS';
+          resultModal.classList.add('show');
+          spinBtn.disabled = false;
+          if (tries <= 0) spinBtn.textContent = 'CLAIM BONUS';
+        }, 5350);
+      });
+
+      resultModal.addEventListener('click', function (e) {
+        if (e.target === resultModal) {
+          resultModal.classList.remove('show');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
